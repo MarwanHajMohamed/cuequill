@@ -39,6 +39,10 @@ import StrategiesIcon from "./StrategiesIcon";
 import ReportsIcon from "./ReportsIcon";
 import BalanceIcon from "./BalanceIcon";
 import StocksIcon from "./StocksIcon";
+import EarningsIcon from "./EarningsIcon";
+import GoalsIcon from "./GoalsIcon";
+import ChallengesIcon from "./ChallengesIcon";
+import TrophiesIcon from "./TrophiesIcon";
 
 // Small chevron button that collapses / expands the desktop sidebar.
 function CollapseToggle({
@@ -151,7 +155,11 @@ const CUSTOM_NAV_ICONS: Record<
   reports: ReportsIcon,
   balance: BalanceIcon,
   stocks: StocksIcon,
+  earnings: EarningsIcon,
   chat: QuillAIIcon,
+  goals: GoalsIcon,
+  challenges: ChallengesIcon,
+  trophies: TrophiesIcon,
 };
 
 // Renders a nav item's glyph: a custom SVG for slugs in CUSTOM_NAV_ICONS,
