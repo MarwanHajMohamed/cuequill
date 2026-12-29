@@ -239,6 +239,21 @@ export default function EditTradeModal({
   const isClosed = status === "WIN" || status === "LOSS";
   const isEditing = !!initialTrade?._id;
 
+  // Human-readable reasons for a flagged date, shown only once the field has
+  // been marked invalid by a submit attempt (so we don't nag mid-edit). The
+  // red outline alone doesn't say *why* a date is wrong - this does.
+  const expiryError =
+    isInvalid("expiryDate") && dateBought !== "" && expiryDate !== "" && expiryDate < dateBought
+      ? "Expiry must be on or after the date bought."
+      : null;
+  const dateClosedError = isInvalid("dateClosed")
+    ? dateBought !== "" && dateClosed < dateBought
+      ? "Date closed must be on or after the date bought."
+      : expiryDate !== "" && dateClosed > expiryDate
+        ? "Date closed can't be after the expiry."
+        : null
+    : null;
+
   const heroGradient = isCall
     ? "bg-gradient-to-br from-green-500/15 via-transparent to-transparent"
     : isPut
@@ -374,9 +389,12 @@ export default function EditTradeModal({
                     onClick={() => {
                       setStatus(s.value);
                       // Switching away from WIN/LOSS hides the closing
-                      // input, so any prior "missing closing price" mark
-                      // becomes irrelevant - drop it.
-                      if (s.value === "OPEN") clearInvalid("closingContractPrice");
+                      // inputs, so any prior "missing closing price" / bad
+                      // "date closed" marks become irrelevant - drop them.
+                      if (s.value === "OPEN") {
+                        clearInvalid("closingContractPrice");
+                        clearInvalid("dateClosed");
+                      }
                     }}
                     className={`px-3 py-2 rounded-[10px] border text-sm font-semibold transition cursor-pointer ${
                       active
@@ -453,28 +471,41 @@ export default function EditTradeModal({
             </div>
 
             {/* Dates */}
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Date bought" required>
-                <DateInput
-                  value={dateBought}
-                  onChange={(v) => {
-                    setDateBought(v);
-                    clearInvalid("dateBought");
-                  }}
-                  invalid={isInvalid("dateBought")}
-                />
-              </Field>
-              <Field label="Expiry" required>
-                <DateInput
-                  value={expiryDate}
-                  min={dateBought}
-                  onChange={(v) => {
-                    setExpiryDate(v);
-                    clearInvalid("expiryDate");
-                  }}
-                  invalid={isInvalid("expiryDate")}
-                />
-              </Field>
+            <div className="flex flex-col gap-1.5">
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Date bought" required>
+                  <DateInput
+                    value={dateBought}
+                    onChange={(v) => {
+                      setDateBought(v);
+                      // Moving the buy date changes what counts as a valid
+                      // expiry / close, so drop any stale ordering flags too.
+                      clearInvalid("dateBought");
+                      clearInvalid("expiryDate");
+                      clearInvalid("dateClosed");
+                    }}
+                    invalid={isInvalid("dateBought")}
+                  />
+                </Field>
+                <Field label="Expiry" required>
+                  <DateInput
+                    value={expiryDate}
+                    min={dateBought}
+                    onChange={(v) => {
+                      setExpiryDate(v);
+                      clearInvalid("expiryDate");
+                      clearInvalid("dateClosed");
+                    }}
+                    invalid={isInvalid("expiryDate")}
+                  />
+                </Field>
+              </div>
+              {expiryError && (
+                <p className="text-[11px] text-red-400 flex items-center gap-1.5">
+                  <i className="fa-solid fa-circle-exclamation text-[10px]" />
+                  {expiryError}
+                </p>
+              )}
             </div>
 
             {/* Strategy (Status lives in the hero next to direction). */}
@@ -516,10 +547,18 @@ export default function EditTradeModal({
                       max={expiryDate}
                       onChange={(v) => {
                         setDateClosed(v);
+                        clearInvalid("dateClosed");
                       }}
+                      invalid={isInvalid("dateClosed")}
                     />
                   </Field>
                 </div>
+                {dateClosedError && (
+                  <p className="text-[11px] text-red-400 flex items-center gap-1.5">
+                    <i className="fa-solid fa-circle-exclamation text-[10px]" />
+                    {dateClosedError}
+                  </p>
+                )}
                 <Field label="Fees / commissions">
                   <NumberInput
                     value={fees}

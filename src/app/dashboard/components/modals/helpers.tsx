@@ -12,6 +12,7 @@ export type InvalidField =
   | "strike"
   | "dateBought"
   | "expiryDate"
+  | "dateClosed"
   | "closingContractPrice";
 
 // Returns every field that is missing or malformed - the modal
@@ -26,6 +27,7 @@ const validate = (
   expiryDate: string,
   status: TradeEventType,
   closingContractPrice: number | null,
+  dateClosed: string,
 ): Set<InvalidField> => {
   const invalid = new Set<InvalidField>();
   if (selectedOption === null) invalid.add("option");
@@ -37,8 +39,24 @@ const validate = (
   // multi-leg orders) don't have a single meaningful strike.
   if (dateBought === "") invalid.add("dateBought");
   if (expiryDate === "") invalid.add("expiryDate");
+
+  // Cross-field date ordering. Dates are "yyyy-MM-dd", so a plain string
+  // compare is a correct chronological compare. Same-day values are allowed
+  // (intraday trades). Only compare when both sides are present - a missing
+  // date is already flagged above.
+  const isClosed = status === "WIN" || status === "LOSS";
+  if (dateBought !== "" && expiryDate !== "" && expiryDate < dateBought) {
+    // Expiry can't precede the day the contract was bought.
+    invalid.add("expiryDate");
+  }
+  if (isClosed && dateClosed !== "") {
+    // A closed trade can't exit before it was opened, nor after it expires.
+    if (dateBought !== "" && dateClosed < dateBought) invalid.add("dateClosed");
+    if (expiryDate !== "" && dateClosed > expiryDate) invalid.add("dateClosed");
+  }
+
   if (
-    (status === "WIN" || status === "LOSS") &&
+    isClosed &&
     (closingContractPrice === null || Number.isNaN(closingContractPrice))
   ) {
     invalid.add("closingContractPrice");
@@ -82,6 +100,7 @@ export const handleSave = (
     expiryDate,
     status,
     closingContractPrice,
+    dateClosed,
   );
   if (invalid.size > 0) {
     setInvalidFields(invalid);
