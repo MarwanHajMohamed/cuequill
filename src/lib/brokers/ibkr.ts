@@ -116,23 +116,30 @@ async function fetchIbkrCsv(
   const sendUrl = `https://gdcdyn.interactivebrokers.com/Universal/servlet/FlexStatementService.SendRequest?t=${token}&q=${queryId}&v=3`;
 
   // IBKR Flex SendRequest can answer with several distinct non-Success
-  // codes. We treat them differently:
-  //   1001 / 1004        - statement still being generated ("try again
-  //                        shortly"). This is a TRANSIENT, IBKR-side state -
-  //                        the Flex service just couldn't build the statement
-  //                        at that instant. It is NOT a usage/quota limit, so
-  //                        retry a few times with a short delay to ride it out.
-  //   1018 / 1019 / 1020 - explicitly throttled (too many requests). THIS is
-  //                        the real "pulled too often" case. Retrying within
-  //                        seconds only makes it worse, so surface immediately.
+  // codes, and they do NOT all mean the same thing - treating them as one
+  // ("rate limit") sent users on pointless 10-minute waits. We split them:
+  //   1001 / 1004 / 1019 - statement still being generated ("try again
+  //                        shortly"). 1019 in particular is "Statement
+  //                        generation in progress", NOT a throttle. This is a
+  //                        TRANSIENT, IBKR-side state, so retry a few times
+  //                        with a short delay to ride it out.
+  //   1018               - genuinely throttled ("Too many requests have been
+  //                        made from this token"). THIS is the real "pulled too
+  //                        often" case: retrying within seconds worsens it, so
+  //                        surface immediately with the "wait ~10 min" advice.
+  //   1020               - "Invalid request or unable to validate request".
+  //                        NOT a rate limit - IBKR is rejecting the request
+  //                        itself, so it recurs every time and waiting never
+  //                        clears it. Almost always a bad/expired token or a
+  //                        query ID that isn't set up for the Flex Web Service.
   //   1003 / 1011        - invalid/expired token (not retryable)
   //   1006               - invalid queryId        (not retryable)
-  const GENERATING_CODES = new Set(["1001", "1004"]);
-  const THROTTLE_CODES = new Set(["1018", "1019", "1020"]);
-  // A 1001 means "try again shortly", which can take longer than a few
-  // seconds to clear. Retry a handful of times with a modest gap - enough to
-  // outlast a transient hiccup, but gentle enough not to trip the real
-  // throttle (1018/1019/1020, handled separately below).
+  const GENERATING_CODES = new Set(["1001", "1004", "1019"]);
+  const THROTTLE_CODES = new Set(["1018"]);
+  // A generating code means "try again shortly", which can take longer than a
+  // few seconds to clear. Retry a handful of times with a modest gap - enough
+  // to outlast a transient hiccup, but gentle enough not to trip the real
+  // throttle (1018, handled separately below).
   const SEND_ATTEMPTS = 3;
   const SEND_DELAY_MS = 15000;
 
@@ -167,6 +174,15 @@ async function fetchIbkrCsv(
     // Explicit throttle - don't retry (it worsens it); report with the code.
     if (THROTTLE_CODES.has(lastCode)) {
       throw rateLimited(lastCode, lastMsg, "throttle");
+    }
+    // 1020 "Invalid request or unable to validate request" is NOT a throttle:
+    // the request is being rejected outright, so it fails identically every
+    // time and waiting is useless. Point the user at the real culprit - the
+    // Flex token or query configuration - instead of a rate-limit wait.
+    if (lastCode === "1020") {
+      throw new Error(
+        `IBKR rejected your ${label} Flex request as invalid (IBKR code 1020: ${lastMsg}). This is not a rate limit, so waiting won't help - it usually means the Flex token or this query's ID is wrong, expired, or not enabled for the Flex Web Service. Regenerate the token in the IBKR portal and confirm the ${label} query ID is configured for Flex Web Service delivery.`,
+      );
     }
     // Config problems (bad/expired token, bad queryId, …) won't clear on a
     // retry - surface IBKR's exact message and code immediately so the user
