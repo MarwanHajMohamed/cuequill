@@ -1203,34 +1203,29 @@ export default function Navbar() {
                     transition={{ duration: 0.15 }}
                     className="absolute left-0 bottom-[calc(100%+10px)] flex flex-col bg-[var(--surface-2)]/95 backdrop-blur-md rounded-2xl border border-white/10 shadow-[0_24px_60px_var(--shadow)] min-w-[260px] z-50 overflow-hidden"
                   >
-                    {/* Identity header */}
+                    {/* Identity header - centered card: avatar, then the
+                        equipped nameplate under it, then the Pro tag above
+                        the name. */}
                     {session?.user && (
-                      <div className="px-4 py-3.5 border-b border-white/10 flex items-center gap-3">
+                      <div className="px-4 pt-5 pb-4 border-b border-white/10 flex flex-col items-center text-center gap-2">
                         <div
-                          className={`w-10 h-10 rounded-full bg-gradient-to-br ${avatarGrad} ${avatarRing} border border-white/15 flex items-center justify-center text-[14px] font-semibold shrink-0`}
+                          className={`w-14 h-14 rounded-full bg-gradient-to-br ${avatarGrad} ${avatarRing} border border-white/15 flex items-center justify-center text-[18px] font-semibold shrink-0`}
                         >
                           {userInitial}
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 min-w-0">
-                            {userFullName && (
-                              <div className="text-[13.5px] font-medium truncate leading-tight">
-                                {userFullName}
-                              </div>
-                            )}
-                            {session.user.isPro && (
-                              <ProTag className="shrink-0" />
-                            )}
+                        {profile?.equippedTitle && (
+                          <div className="max-w-full text-[10.5px] text-teal-300/80 truncate leading-tight inline-flex items-center gap-1">
+                            <i className="fa-solid fa-tag text-[8px]" />
+                            {profile.equippedTitle}
                           </div>
-                          {profile?.equippedTitle && (
-                            <div className="text-[10.5px] text-teal-300/80 truncate leading-tight mt-0.5 inline-flex items-center gap-1">
-                              <i className="fa-solid fa-tag text-[8px]" />
-                              {profile.equippedTitle}
-                            </div>
+                        )}
+                        <div className="flex flex-col items-center gap-1 min-w-0 max-w-full">
+                          {session.user.isPro && (
+                            <ProTag className="shrink-0" />
                           )}
-                          {session.user.email && (
-                            <div className="text-[11px] text-white/50 truncate leading-tight mt-0.5">
-                              {session.user.email}
+                          {userFullName && (
+                            <div className="max-w-full text-[14px] font-medium truncate leading-tight">
+                              {userFullName}
                             </div>
                           )}
                         </div>
