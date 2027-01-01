@@ -498,7 +498,12 @@ export default function Navbar() {
       label: "Affirmations",
       slug: "affirmations",
     },
-    { id: "goals", icon: "fa-solid fa-bullseye", label: "Goals", slug: "goals" },
+    {
+      id: "goals",
+      icon: "fa-solid fa-bullseye",
+      label: "Goals",
+      slug: "goals",
+    },
     {
       id: "challenges",
       icon: "fa-solid fa-trophy",
@@ -535,7 +540,12 @@ export default function Navbar() {
       label: "Earnings",
       slug: "earnings",
     },
-    { id: "rules", icon: "fa-solid fa-list-check", label: "Rules", slug: "rules" },
+    {
+      id: "rules",
+      icon: "fa-solid fa-list-check",
+      label: "Rules",
+      slug: "rules",
+    },
     {
       id: "reports",
       icon: "fa-solid fa-file-arrow-down",
@@ -1023,101 +1033,117 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* NAV - a flat list of links, sections split by a plain divider */}
-          <nav className="chat-scroll relative flex flex-col items-stretch gap-0.5 text-[13.5px] font-medium mt-4 flex-1 min-h-0 overflow-y-auto pr-0.5">
-            {isTradesRoute ? (
-              /* Trades list: just a Dashboard link + divider, then the slot
-                 the trades page portals its filters into. */
-              <>
-                <Link
-                  href={hrefFor("/")}
-                  prefetch
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate("/");
-                  }}
-                  className={`flex items-center gap-3 px-3 py-2 rounded-xl cursor-pointer transition-colors ${
-                    isActive("/")
-                      ? "bg-white/[0.08] text-white"
-                      : "text-white/60 hover:bg-white/5 hover:text-white"
-                  }`}
-                >
-                  <span className="relative flex items-center justify-center">
-                    <NavIcon
-                      slug="/"
-                      iconClass="fa-solid fa-house"
-                      rest="w-4 text-center text-[13px]"
-                      active={isActive("/")}
-                    />
-                  </span>
-                  <span>Dashboard</span>
-                </Link>
-                <div
-                  aria-hidden
-                  className="mx-3 my-2 border-t border-white/10"
-                />
-                <div ref={setSlot} className="px-1 pr-0.5" />
-              </>
-            ) : (
-              navSections.map((section, i) => (
-                <React.Fragment key={i}>
-                  {i > 0 && (
+          {/* NAV - a flat list of links, sections split by a plain divider.
+              Switching between the full nav and the reduced trades nav
+              crossfades: the outgoing items slide out to the left, then the
+              incoming ones slide in from the right (AnimatePresence "wait"). */}
+          <nav className="chat-scroll relative flex text-[13.5px] font-medium mt-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-0.5">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={isTradesRoute ? "trades-nav" : "full-nav"}
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -18 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+                className="flex w-full flex-col items-stretch gap-0.5"
+              >
+                {isTradesRoute ? (
+                  /* Trades list: just a Dashboard link + divider, then the
+                     slot the trades page portals its filters into. */
+                  <>
+                    <Link
+                      href={hrefFor("/")}
+                      prefetch
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate("/");
+                      }}
+                      className={`flex items-center gap-3 px-3 py-2 rounded-xl cursor-pointer transition-colors ${
+                        isActive("/")
+                          ? "bg-white/[0.08] text-white"
+                          : "text-white/60 hover:bg-white/5 hover:text-white"
+                      }`}
+                    >
+                      <span className="relative flex items-center justify-center">
+                        <NavIcon
+                          slug="/"
+                          iconClass="fa-solid fa-house"
+                          rest="w-4 text-center text-[13px]"
+                          active={isActive("/")}
+                        />
+                      </span>
+                      <span>Dashboard</span>
+                    </Link>
                     <div
                       aria-hidden
-                      className="mx-3 my-1.5 border-t border-white/10"
+                      className="mx-3 my-2 border-t border-white/10"
                     />
-                  )}
-                  {section.map((item) => {
-                    const active = isActive(item.slug);
-                    const badge =
-                      item.slug === "challenges" ? unclaimedRewards : 0;
-                    return (
-                      <Link
-                        key={item.slug}
-                        href={hrefFor(item.slug)}
-                        prefetch
-                        onClick={(e) => {
-                          e.preventDefault();
-                          setNavTip(null);
-                          navigate(item.slug);
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!collapsed) return;
-                          const r = e.currentTarget.getBoundingClientRect();
-                          setNavTip({
-                            label: item.label,
-                            x: r.right + 10,
-                            y: r.top + r.height / 2,
-                          });
-                        }}
-                        onMouseLeave={() => setNavTip(null)}
-                        className={`flex items-center rounded-xl cursor-pointer transition-colors ${
-                          collapsed
-                            ? "justify-center px-0 py-2.5"
-                            : "gap-3 px-3 py-2"
-                        } ${
-                          active
-                            ? "bg-white/[0.08] text-white"
-                            : "text-white/60 hover:bg-white/5 hover:text-white"
-                        }`}
-                      >
-                        <span className="relative flex items-center justify-center">
-                          <NavIcon
-                            slug={item.slug}
-                            iconClass={item.icon}
-                            rest="w-4 text-center text-[13px]"
-                            active={active}
-                          />
-                          {collapsed && <NavCountBadge count={badge} corner />}
-                        </span>
-                        {!collapsed && <span>{item.label}</span>}
-                        {!collapsed && <NavCountBadge count={badge} />}
-                      </Link>
-                    );
-                  })}
-                </React.Fragment>
-              ))
-            )}
+                    <div ref={setSlot} className="px-1 pr-0.5" />
+                  </>
+                ) : (
+                  navSections.map((section, i) => (
+                    <React.Fragment key={i}>
+                      {i > 0 && (
+                        <div
+                          aria-hidden
+                          className="mx-3 my-1.5 border-t border-white/10"
+                        />
+                      )}
+                      {section.map((item) => {
+                        const active = isActive(item.slug);
+                        const badge =
+                          item.slug === "challenges" ? unclaimedRewards : 0;
+                        return (
+                          <Link
+                            key={item.slug}
+                            href={hrefFor(item.slug)}
+                            prefetch
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setNavTip(null);
+                              navigate(item.slug);
+                            }}
+                            onMouseEnter={(e) => {
+                              if (!collapsed) return;
+                              const r = e.currentTarget.getBoundingClientRect();
+                              setNavTip({
+                                label: item.label,
+                                x: r.right + 10,
+                                y: r.top + r.height / 2,
+                              });
+                            }}
+                            onMouseLeave={() => setNavTip(null)}
+                            className={`flex items-center rounded-xl cursor-pointer transition-colors ${
+                              collapsed
+                                ? "justify-center px-0 py-2.5"
+                                : "gap-3 px-3 py-2"
+                            } ${
+                              active
+                                ? "bg-white/[0.08] text-white"
+                                : "text-white/60 hover:bg-white/5 hover:text-white"
+                            }`}
+                          >
+                            <span className="relative flex items-center justify-center">
+                              <NavIcon
+                                slug={item.slug}
+                                iconClass={item.icon}
+                                rest="w-4 text-center text-[13px]"
+                                active={active}
+                              />
+                              {collapsed && (
+                                <NavCountBadge count={badge} corner />
+                              )}
+                            </span>
+                            {!collapsed && <span>{item.label}</span>}
+                            {!collapsed && <NavCountBadge count={badge} />}
+                          </Link>
+                        );
+                      })}
+                    </React.Fragment>
+                  ))
+                )}
+              </motion.div>
+            </AnimatePresence>
           </nav>
 
           {/* Instant tooltip for collapsed nav items, to the right of the
