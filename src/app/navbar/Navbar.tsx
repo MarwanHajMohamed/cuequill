@@ -1092,54 +1092,41 @@ export default function Navbar() {
           </div>
 
           {/* NAV - a flat list of links, sections split by a plain divider.
-              Dashboard sits at the top and stays put; everything below it
-              crossfades between the full nav and the reduced trades nav - the
-              outgoing items slide out to the left, then the incoming ones
-              slide in from the right (AnimatePresence "wait"). */}
-          <nav className="chat-scroll relative flex flex-col items-stretch gap-0.5 text-[13.5px] font-medium mt-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-0.5">
-            {/* Dashboard - rendered once, outside the animated region. */}
+              Dashboard sits at the top and is always shown; below it the nav
+              switches between the full layout and the reduced trades layout. */}
+          <nav className="chat-scroll relative flex flex-col items-stretch gap-0.5 text-[13.5px] font-medium mt-4 flex-1 min-h-0 overflow-y-auto pr-0.5">
+            {/* Dashboard - rendered once, above the switchable region. */}
             {renderNavItem(DASHBOARD_ITEM)}
 
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={isTradesRoute ? "trades-nav" : "full-nav"}
-                initial={{ opacity: 0, x: 18 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -18 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-                className="flex w-full flex-col items-stretch gap-0.5"
-              >
-                {isTradesRoute ? (
-                  /* Trades list: a divider under Dashboard, then the slot the
-                     trades page portals its filters into. */
-                  <>
-                    <div
-                      aria-hidden
-                      className="mx-3 my-2 border-t border-white/10"
-                    />
-                    <div ref={setSlot} className="px-1 pr-0.5" />
-                  </>
-                ) : (
-                  /* Full nav: every section, with Dashboard dropped since it's
-                     already rendered statically above. */
-                  navSections.map((section, i) => {
-                    const items = section.filter((it) => it.slug !== "/");
-                    if (items.length === 0) return null;
-                    return (
-                      <React.Fragment key={i}>
-                        {i > 0 && (
-                          <div
-                            aria-hidden
-                            className="mx-3 my-1.5 border-t border-white/10"
-                          />
-                        )}
-                        {items.map(renderNavItem)}
-                      </React.Fragment>
-                    );
-                  })
-                )}
-              </motion.div>
-            </AnimatePresence>
+            {isTradesRoute ? (
+              /* Trades list: a divider under Dashboard, then the slot the
+                 trades page portals its filters into. */
+              <>
+                <div
+                  aria-hidden
+                  className="mx-3 my-2 border-t border-white/10"
+                />
+                <div ref={setSlot} className="px-1 pr-0.5" />
+              </>
+            ) : (
+              /* Full nav: every section, with Dashboard dropped since it's
+                 already rendered statically above. */
+              navSections.map((section, i) => {
+                const items = section.filter((it) => it.slug !== "/");
+                if (items.length === 0) return null;
+                return (
+                  <React.Fragment key={i}>
+                    {i > 0 && (
+                      <div
+                        aria-hidden
+                        className="mx-3 my-1.5 border-t border-white/10"
+                      />
+                    )}
+                    {items.map(renderNavItem)}
+                  </React.Fragment>
+                );
+              })
+            )}
           </nav>
 
           {/* Instant tooltip for collapsed nav items, to the right of the
