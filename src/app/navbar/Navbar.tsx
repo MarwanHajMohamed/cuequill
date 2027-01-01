@@ -29,6 +29,7 @@ import TimezoneDisplay from "@/helpers/TimezoneDisplay";
 import ProTag from "@/components/ProTag";
 import { isMarketOpenAt } from "@/lib/marketHolidays";
 import { useSidebar } from "./SidebarContext";
+import { useTradesSidebarSlot } from "./TradesSidebarSlot";
 import { hapticTap } from "@/lib/haptics";
 
 // Small chevron button that collapses / expands the desktop sidebar.
@@ -119,6 +120,28 @@ export default function Navbar() {
   const [isNavPending, startTransition] = useTransition();
   const activePath = pendingPath ?? pathname;
   const { collapsed, toggle } = useSidebar();
+  const { setSlot } = useTradesSidebarSlot();
+  // On the trades route the sidebar swaps its nav list for a lone Dashboard
+  // link plus the trades filters (portalled in by the trades page). Filters
+  // need the full width, so the sidebar is forced expanded there and the
+  // collapse toggle is hidden - `showCollapsed` is the real collapsed state
+  // everywhere the layout would otherwise shrink the rail.
+  // Only the trades *list* (/trades/<userId>) gets the reduced sidebar - the
+  // single-trade detail page (/trades/<userId>/<tradeId>) has no filters, so
+  // it keeps the full nav.
+  const isTradesRoute = (() => {
+    const seg = pathname.split("/").filter(Boolean);
+    return seg[0] === "trades" && seg.length === 2;
+  })();
+  const showCollapsed = collapsed && !isTradesRoute;
+  // Mirror the forced-expanded state onto <html> so ContentShell offsets the
+  // page by the full rail width even if the user's saved preference is
+  // collapsed (the offset is CSS-driven off this class; see globals.css).
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("trades-sidebar", isTradesRoute);
+    return () => root.classList.remove("trades-sidebar");
+  }, [isTradesRoute]);
   const { data: session } = useSession();
   const userId = session?.user?.id;
   const userFullName = session?.user
@@ -708,7 +731,7 @@ export default function Navbar() {
         <div
           ref={desktopBarRef}
           className={`hidden md:flex flex-col fixed left-4 top-4 bottom-4 z-50 py-4 bg-white/[0.03] backdrop-blur-md rounded-3xl border border-white/10 shadow-[0_2px_24px_var(--shadow-soft)] transition-[width] duration-300 ease-out ${
-            collapsed ? "w-[60px] px-2" : "w-[228px] px-3"
+            showCollapsed ? "w-[60px] px-2" : "w-[228px] px-3"
           }`}
         >
           {/* Active state is a per-item highlight in the vertical sidebar
@@ -717,7 +740,7 @@ export default function Navbar() {
           {/* BRAND + market status + collapse toggle */}
           <div
             className={`flex gap-2 ${
-              collapsed
+              showCollapsed
                 ? "flex-col items-center"
                 : "items-center justify-between pl-1"
             }`}
@@ -736,15 +759,15 @@ export default function Navbar() {
               aria-label="Cuequill - dashboard"
             >
               <CuequillLogo className="h-7 w-auto" />
-              {!collapsed && (
+              {!showCollapsed && (
                 <span className="text-[15px] font-semibold tracking-tight">
                   Cuequill
                 </span>
               )}
             </Link>
 
-            {collapsed ? (
-              <CollapseToggle collapsed={collapsed} onClick={toggle} />
+            {showCollapsed ? (
+              <CollapseToggle collapsed={showCollapsed} onClick={toggle} />
             ) : (
               <div className="flex items-center gap-1.5">
                 {/* Market status - compact */}
@@ -763,59 +786,93 @@ export default function Navbar() {
                   />
                   <span>{marketOpen ? "Open" : "Closed"}</span>
                 </div>
-                <CollapseToggle collapsed={collapsed} onClick={toggle} />
+                {/* Collapse is hidden on the trades route - the sidebar is
+                    pinned open there to hold the filters. */}
+                {!isTradesRoute && (
+                  <CollapseToggle collapsed={showCollapsed} onClick={toggle} />
+                )}
               </div>
             )}
           </div>
 
-          {/* NAV - a flat list of links, sections split by a plain divider */}
-          <nav className="chat-scroll relative flex flex-col items-stretch gap-0.5 text-[13.5px] font-medium mt-4 flex-1 min-h-0 overflow-y-auto pr-0.5">
-            {navSections.map((section, i) => (
-              <React.Fragment key={i}>
-                {i > 0 && (
-                  <div
-                    aria-hidden
-                    className="mx-3 my-1.5 border-t border-white/10"
-                  />
-                )}
-                {section.map((item) => {
-                  const active = isActive(item.slug);
-                  const badge =
-                    item.slug === "challenges" ? unclaimedRewards : 0;
-                  return (
-                    <Link
-                      key={item.slug}
-                      href={hrefFor(item.slug)}
-                      prefetch
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate(item.slug);
-                      }}
-                      title={collapsed ? item.label : undefined}
-                      className={`flex items-center rounded-xl cursor-pointer transition-colors ${
-                        collapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3 py-2"
-                      } ${
-                        active
-                          ? "bg-white/[0.08] text-white"
-                          : "text-white/60 hover:bg-white/5 hover:text-white"
-                      }`}
-                    >
-                      <span className="relative flex items-center justify-center">
-                        <i
-                          className={`${item.icon} w-4 text-center text-[13px]`}
-                        />
-                        {collapsed && (
-                          <NavCountBadge count={badge} corner />
-                        )}
-                      </span>
-                      {!collapsed && <span>{item.label}</span>}
-                      {!collapsed && <NavCountBadge count={badge} />}
-                    </Link>
-                  );
-                })}
-              </React.Fragment>
-            ))}
-          </nav>
+          {/* NAV. On the trades route this collapses to a lone Dashboard
+              link + a divider + the trades filters (portalled into the slot
+              by the trades page). Everywhere else it's the full nav list. */}
+          {isTradesRoute ? (
+            <div className="flex flex-col mt-4 flex-1 min-h-0">
+              <Link
+                href="/dashboard"
+                prefetch
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate("dashboard");
+                }}
+                className="flex items-center gap-3 px-3 py-2 rounded-xl cursor-pointer transition-colors text-[13.5px] font-medium text-white/60 hover:bg-white/5 hover:text-white"
+              >
+                <span className="relative flex items-center justify-center">
+                  <i className="fa-solid fa-house w-4 text-center text-[13px]" />
+                </span>
+                <span>Dashboard</span>
+              </Link>
+              <div
+                aria-hidden
+                className="mx-3 my-2 border-t border-white/10"
+              />
+              {/* Filter controls are rendered here by the trades page. */}
+              <div
+                ref={setSlot}
+                className="chat-scroll flex-1 min-h-0 overflow-y-auto px-1 pr-0.5"
+              />
+            </div>
+          ) : (
+            <nav className="chat-scroll relative flex flex-col items-stretch gap-0.5 text-[13.5px] font-medium mt-4 flex-1 min-h-0 overflow-y-auto pr-0.5">
+              {navSections.map((section, i) => (
+                <React.Fragment key={i}>
+                  {i > 0 && (
+                    <div
+                      aria-hidden
+                      className="mx-3 my-1.5 border-t border-white/10"
+                    />
+                  )}
+                  {section.map((item) => {
+                    const active = isActive(item.slug);
+                    const badge =
+                      item.slug === "challenges" ? unclaimedRewards : 0;
+                    return (
+                      <Link
+                        key={item.slug}
+                        href={hrefFor(item.slug)}
+                        prefetch
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate(item.slug);
+                        }}
+                        title={showCollapsed ? item.label : undefined}
+                        className={`flex items-center rounded-xl cursor-pointer transition-colors ${
+                          showCollapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3 py-2"
+                        } ${
+                          active
+                            ? "bg-white/[0.08] text-white"
+                            : "text-white/60 hover:bg-white/5 hover:text-white"
+                        }`}
+                      >
+                        <span className="relative flex items-center justify-center">
+                          <i
+                            className={`${item.icon} w-4 text-center text-[13px]`}
+                          />
+                          {showCollapsed && (
+                            <NavCountBadge count={badge} corner />
+                          )}
+                        </span>
+                        {!showCollapsed && <span>{item.label}</span>}
+                        {!showCollapsed && <NavCountBadge count={badge} />}
+                      </Link>
+                    );
+                  })}
+                </React.Fragment>
+              ))}
+            </nav>
+          )}
 
           {/* FOOTER - user */}
           <div className="mt-auto pt-3 border-t border-white/10 flex flex-col items-stretch gap-2">
@@ -824,15 +881,15 @@ export default function Navbar() {
               <button
                 onClick={() => setOpen((o) => !o)}
                 className={`w-full flex items-center rounded-xl hover:bg-white/[0.06] transition cursor-pointer ${
-                  collapsed ? "justify-center px-0 py-2" : "gap-2.5 px-2 py-2"
+                  showCollapsed ? "justify-center px-0 py-2" : "gap-2.5 px-2 py-2"
                 }`}
                 aria-label="account menu"
-                title={collapsed ? userFullName || "Account" : undefined}
+                title={showCollapsed ? userFullName || "Account" : undefined}
               >
                 <div className={`w-8 h-8 shrink-0 rounded-full bg-gradient-to-br ${avatarGrad} ${avatarRing} border border-white/15 flex items-center justify-center text-[12.5px] font-semibold text-white`}>
                   {userInitial}
                 </div>
-                {!collapsed && (
+                {!showCollapsed && (
                   <>
                     <div className="min-w-0 flex-1 text-left">
                       <div className="text-[12.5px] font-medium truncate leading-tight">

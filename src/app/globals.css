@@ -794,6 +794,19 @@ body {
   }
 }
 
+/* On the trades route the sidebar is pinned open (it holds the trades
+   filters), so the page must be offset by the full rail width even when the
+   user's saved preference is collapsed. Declared after the .nav-collapsed
+   rules so it wins at equal specificity. */
+@media (min-width: 768px) {
+  :root.trades-sidebar .content-shell {
+    padding-left: 252px;
+  }
+  :root.trades-sidebar .market-alerts-bar {
+    left: 244px;
+  }
+}
+
 /* Let the main content containers fill the width right up to the edge on
    desktop, so only the left offset changes with the sidebar - collapsing
    or expanding it never re-caps the content and pulls the right edge in.
