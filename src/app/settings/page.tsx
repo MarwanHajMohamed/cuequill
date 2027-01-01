@@ -75,15 +75,13 @@ function Page() {
         key={tab.title}
         data-tour={tab.title === "Plan" ? "settings-plan" : undefined}
         onClick={() => setSelectedSetting(tab.title)}
-        className={`flex items-center gap-3 px-3 py-2.5 rounded-[10px] whitespace-nowrap text-left transition cursor-pointer text-[13px] font-medium ${
+        className={`flex items-center gap-3 px-3 py-2 rounded-xl whitespace-nowrap text-left cursor-pointer transition-colors text-[13.5px] font-medium ${
           active
-            ? "bg-teal-500/10 text-white border border-teal-500/25"
-            : "border border-transparent text-white/65 hover:bg-white/[0.04] hover:text-white"
+            ? "bg-white/[0.08] text-white"
+            : "text-white/60 hover:bg-white/5 hover:text-white"
         }`}
       >
-        <i
-          className={`${tab.icon} text-[12px] ${active ? "text-teal-300" : "text-white/45"}`}
-        />
+        <i className={`${tab.icon} w-4 text-center text-[13px]`} />
         <span>{tab.title}</span>
       </button>
     );
