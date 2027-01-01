@@ -1260,13 +1260,6 @@ export default function Navbar() {
 
                     {/* Preferences section - inline controls */}
                     <div className="px-2 pt-2 pb-1 border-t border-white/[0.06]">
-                      <div className="flex items-center gap-3 px-2.5 py-1.5 rounded-lg">
-                        <i className="fa-solid fa-circle-half-stroke w-4 text-center text-white/55" />
-                        <span className="flex-1 text-[13px] text-white/85">
-                          Appearance
-                        </span>
-                        <ThemeToggle />
-                      </div>
                       <label className="flex items-center gap-3 px-2.5 py-1.5 rounded-lg cursor-pointer hover:bg-white/[0.04] transition">
                         <i className="fa-solid fa-flask w-4 text-center text-white/55" />
                         <span className="flex-1 text-[13px] text-white/85">
@@ -1292,10 +1285,11 @@ export default function Navbar() {
                       </label>
                     </div>
 
-                    {/* Sign-out - visually separated, slightly louder hover */}
-                    <div className="p-2 border-t border-white/[0.06]">
+                    {/* Sign-out + theme toggle share a row - sign out on the
+                        left, appearance toggle pinned to the right. */}
+                    <div className="p-2 border-t border-white/[0.06] flex items-center gap-2">
                       <button
-                        className="group w-full flex items-center gap-3 px-2.5 py-2 text-left text-[13px] rounded-[10px] cursor-pointer text-white/75 hover:bg-red-500/[0.08] hover:text-red-200 transition"
+                        className="group flex-1 flex items-center gap-3 px-2.5 py-2 text-left text-[13px] rounded-[10px] cursor-pointer text-white/75 hover:bg-red-500/[0.08] hover:text-red-200 transition"
                         onClick={() => {
                           clearAccent();
                           signOut({ callbackUrl: "/" });
@@ -1304,6 +1298,7 @@ export default function Navbar() {
                         <i className="fa-solid fa-right-from-bracket w-4 text-center text-white/55 group-hover:text-red-300 transition" />
                         <span>Sign out</span>
                       </button>
+                      <ThemeToggle />
                     </div>
                   </motion.div>
                 )}
