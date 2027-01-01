@@ -1,7 +1,9 @@
 import { StrategyList } from "@/app/types/Trades";
 import React from "react";
+import { createPortal } from "react-dom";
 import { DateRangeControl } from "./DateRangeControl";
 import { useScrollLock } from "@/hooks/useScrollLock";
+import { useTradesSidebarSlot } from "@/app/navbar/TradesSidebarSlot";
 
 export default function Filters({
   filter,
@@ -59,6 +61,11 @@ export default function Filters({
   const isPanelOpen = isOpen;
   const setIsPanelOpen = setIsOpen;
 
+  // On desktop the filters live inside the main nav sidebar (this slot,
+  // provided by the Navbar on the trades route); on mobile, where there's no
+  // sidebar, they open as the overlay below.
+  const { slot } = useTradesSidebarSlot();
+
   // The panel is a persistent push-sidebar on desktop but a modal overlay on
   // mobile (<768px). Only lock background scroll in the mobile modal case, so
   // opening filters on desktop still lets you scroll the trades list.
@@ -82,6 +89,29 @@ export default function Filters({
     maxReturn < returnMax,
     !!startDate || !!endDate,
   ].filter(Boolean).length;
+
+  const clearAll = () => {
+    setFilter("All");
+    setStrategy(strategies[0]);
+    setSymbol(symbols[0]);
+    setOption("All");
+    setTag("All");
+    setMinReturn(returnMin);
+    setMaxReturn(Number.POSITIVE_INFINITY);
+    setStartDate("");
+    setEndDate("");
+  };
+
+  // Shared "Clear all filters" button, shown under the controls in both the
+  // desktop sidebar slot and the mobile overlay.
+  const clearButton = activeFilterCount > 0 && (
+    <button
+      onClick={clearAll}
+      className="w-full py-2 text-xs text-white/60 border border-white/15 rounded-lg hover:text-white hover:border-white/30 transition duration-150 cursor-pointer"
+    >
+      Clear all filters
+    </button>
+  );
 
   const filterContent = (
     <div className="flex flex-col gap-5">
@@ -305,16 +335,38 @@ export default function Filters({
 
   return (
     <>
-      {/* ── Floating "open filters" tab (visible when sidebar is hidden).
-            Sits as a thin drawer-pull on the left edge of the viewport,
-            half-faded at rest, full opacity on hover. Stays reachable
-            without competing for attention with the trades table. ── */}
+      {/* ── Desktop: render the filters inside the main nav sidebar slot. The
+            Navbar provides `slot` on the trades route; the filter state stays
+            here and is portalled in, so there's no separate filter panel. ── */}
+      {slot &&
+        createPortal(
+          <div className="flex flex-col gap-5 pb-2">
+            <div className="flex items-center gap-2 px-1">
+              <i className="fa-solid fa-sliders text-[13px] text-white/55" />
+              <span className="text-[13px] font-medium text-white">
+                Filters
+              </span>
+              {activeFilterCount > 0 && (
+                <span className="min-w-5 h-5 px-1 flex items-center justify-center rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30 text-[10px] font-semibold">
+                  {activeFilterCount}
+                </span>
+              )}
+            </div>
+            {filterContent}
+            {clearButton}
+          </div>,
+          slot,
+        )}
+
+      {/* ── Mobile: no sidebar exists, so filters open as an overlay. A
+            floating drawer-pull toggles it; everything here is md:hidden so
+            it never competes with the desktop sidebar filters. ── */}
       <button
         data-tour="trades-filters"
         onClick={() => setIsPanelOpen(true)}
         aria-label="Open filters"
         title="Filters"
-        className={`filters-pull cursor-pointer fixed left-0 top-1/2 -translate-y-1/2 z-40 inline-flex items-center justify-center gap-1 w-7 h-12 rounded-r-xl bg-[var(--surface)] border border-l-0 border-white/15 text-white/80 hover:w-8 hover:text-white hover:bg-[var(--surface)] hover:border-white/30 opacity-95 hover:opacity-100 shadow-md transition-all duration-200 ${
+        className={`md:hidden cursor-pointer fixed left-0 top-1/2 -translate-y-1/2 z-40 inline-flex items-center justify-center gap-1 w-7 h-12 rounded-r-xl bg-[var(--surface)] border border-l-0 border-white/15 text-white/80 hover:text-white hover:bg-[var(--surface)] hover:border-white/30 opacity-95 hover:opacity-100 shadow-md transition-all duration-200 ${
           isPanelOpen
             ? "opacity-0 pointer-events-none -translate-x-4"
             : "pointer-events-auto"
@@ -328,7 +380,7 @@ export default function Filters({
         )}
       </button>
 
-      {/* ── Mobile-only backdrop (sidebar behaves like a modal here) ── */}
+      {/* Mobile backdrop */}
       <div
         onClick={() => setIsPanelOpen(false)}
         className={`md:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[55] transition-opacity duration-300 ${
@@ -338,10 +390,9 @@ export default function Filters({
         }`}
       />
 
-      {/* ── Pill sidebar - persistent push on desktop, modal overlay on
-            mobile. Sits directly under the navbar pill. ── */}
+      {/* Mobile overlay panel */}
       <aside
-        className={`filters-aside fixed md:top-4 top-19 bottom-4 md:bottom-4 left-5 w-60 max-w-[85vw] bg-white/[0.03] md:backdrop-blur-md border border-white/10 rounded-2xl z-[60] md:z-30 flex flex-col shadow-[0_8px_30px_var(--shadow,rgba(0,0,0,0.25))] transition-all duration-300 ease-out ${
+        className={`md:hidden fixed top-19 bottom-4 left-5 w-60 max-w-[85vw] bg-[var(--surface)] border border-white/10 rounded-2xl z-[60] flex flex-col shadow-[0_8px_30px_var(--shadow,rgba(0,0,0,0.25))] transition-all duration-300 ease-out ${
           isPanelOpen
             ? "translate-x-0 opacity-100"
             : "-translate-x-[120%] opacity-0 pointer-events-none"
@@ -368,29 +419,12 @@ export default function Filters({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-5">
-          {filterContent}
-        </div>
+        <div className="flex-1 overflow-y-auto px-5 py-5">{filterContent}</div>
 
         {/* Footer */}
         {activeFilterCount > 0 && (
           <div className="px-5 py-4 border-t border-white/5 shrink-0">
-            <button
-              onClick={() => {
-                setFilter("All");
-                setStrategy(strategies[0]);
-                setSymbol(symbols[0]);
-                setOption("All");
-                setTag("All");
-                setMinReturn(returnMin);
-                setMaxReturn(Number.POSITIVE_INFINITY);
-                setStartDate("");
-                setEndDate("");
-              }}
-              className="w-full py-2 text-xs text-white/60 border border-white/15 rounded-[10px] hover:text-white hover:border-white/30 transition duration-150 cursor-pointer"
-            >
-              Clear all filters
-            </button>
+            {clearButton}
           </div>
         )}
       </aside>
