@@ -419,7 +419,7 @@ function PlansSpread({
           <BillingToggle cycle={cycle} onChange={setCycle} />
         </div>
 
-        <div className="mt-12 grid md:grid-cols-2 gap-5">
+        <div className="mt-12 grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-white/10">
           {PLANS.map((plan, i) => (
             <PlanColumn
               key={plan.name}
@@ -517,11 +517,7 @@ function PlanColumn({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-80px" }}
       transition={{ duration: 0.45, ease: "easeOut", delay: index * 0.05 }}
-      className={`relative flex flex-col rounded-2xl border border-white/10 md:backdrop-blur-md p-6 md:p-7 shadow-[0_2px_24px_var(--shadow-soft)] ${
-        plan.featured
-          ? "bg-teal-500/[0.06] border-teal-500/20"
-          : "bg-white/[0.03]"
-      }`}
+      className="relative flex flex-col p-6 md:p-8"
     >
       {/* Name + recommended label */}
       <div className="flex items-center justify-between gap-3">
@@ -596,14 +592,14 @@ function PlanColumn({
             {plan.leadIn}
           </p>
         )}
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-3.5">
           {plan.included.map((f) => (
             <li
               key={f}
-              className="flex items-start gap-2.5 text-[12.5px] text-white/85 leading-snug"
+              className="flex items-start gap-2.5 text-[14.5px] text-white/85 leading-snug"
             >
               <i
-                className="fa-solid fa-check shrink-0 mt-[3px] text-[10px] text-teal-300"
+                className="fa-solid fa-check shrink-0 mt-[3px] text-[11px] text-teal-300"
                 aria-hidden
               />
               <span>{f}</span>
@@ -616,14 +612,14 @@ function PlanColumn({
             <p className="mt-5 mb-3 text-[10px] tracking-[0.12em] text-white/35">
               Not on this tier
             </p>
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-3.5">
               {plan.excluded.map((f) => (
                 <li
                   key={f}
-                  className="flex items-start gap-2.5 text-[12.5px] text-white/35 leading-snug line-through decoration-white/15"
+                  className="flex items-start gap-2.5 text-[14.5px] text-white/35 leading-snug line-through decoration-white/15"
                 >
                   <i
-                    className="fa-solid fa-xmark shrink-0 mt-[3px] text-[10px] text-white/30 no-underline"
+                    className="fa-solid fa-xmark shrink-0 mt-[3px] text-[11px] text-white/30 no-underline"
                     aria-hidden
                   />
                   <span>{f}</span>
