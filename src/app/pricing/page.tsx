@@ -560,12 +560,12 @@ function PlanColumn({
               <span className="text-[10.5px] tracking-[0.1em] text-white/45">
                 /mo
               </span>
+              {cycle === "annual" && (
+                <span className="text-[10px] tracking-[0.1em] text-white/40 tabular-nums">
+                  · £{(plan.annual ?? 0) * 12}/yr
+                </span>
+              )}
             </div>
-          )}
-          {!isContact && price !== 0 && cycle === "annual" && (
-            <p className="mt-1.5 text-[10px] tracking-[0.1em] text-white/40 tabular-nums">
-              £{(plan.annual ?? 0) * 12}/yr
-            </p>
           )}
         </div>
 
