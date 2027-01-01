@@ -1,4 +1,3 @@
-import { StrategyList } from "@/app/types/Trades";
 import React from "react";
 import { createPortal } from "react-dom";
 import { DateRangeControl } from "./DateRangeControl";
@@ -34,9 +33,9 @@ export default function Filters({
 }: {
   filter: "All" | "Win" | "Loss";
   setFilter: React.Dispatch<React.SetStateAction<"All" | "Win" | "Loss">>;
-  strategy: StrategyList;
-  setStrategy: React.Dispatch<React.SetStateAction<StrategyList>>;
-  strategies: StrategyList[];
+  strategy: string;
+  setStrategy: React.Dispatch<React.SetStateAction<string>>;
+  strategies: string[];
   symbol: string;
   setSymbol: React.Dispatch<React.SetStateAction<string>>;
   option: "All" | "CALL" | "PUT";
@@ -150,7 +149,7 @@ export default function Filters({
         </div>
         <select
           value={strategy}
-          onChange={(e) => setStrategy(e.target.value as StrategyList)}
+          onChange={(e) => setStrategy(e.target.value)}
           className="w-full p-1.5 bg-white/[0.03] text-white text-xs xl:text-sm rounded cursor-pointer border border-white/10 transition duration-100 hover:border-white/40"
         >
           {strategies.map((s, i) => (

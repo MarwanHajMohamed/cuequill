@@ -1,8 +1,9 @@
 "use client";
 
 import TradeModal from "@/app/dashboard/components/modals/TradeModal";
-import { StrategyList, Trade } from "@/app/types/Trades";
+import { Trade } from "@/app/types/Trades";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useStrategies } from "@/hooks/useStrategies";
 import { useTrades } from "@/hooks/useTrades";
 import { withAuth } from "@/lib/withAuth";
 import { useQueryClient } from "@tanstack/react-query";
@@ -208,13 +209,16 @@ function Page({ params }: { params: Promise<{ userId: string }> }) {
   const router = useRouter();
   const { userId } = use(params);
   const { data: trades, isLoading, isError } = useTrades(userId, simulated);
+  // The user's own strategies drive the filter dropdown (strategies are
+  // user-owned free text now, not a fixed list).
+  const { data: strategyDocs } = useStrategies();
 
   // USE STATES
   const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isNotesOpen, setIsNotesOpen] = useState<boolean>(false);
   const [notes, setNotes] = useState<string>("");
-  const [strategy, setStrategy] = useState<StrategyList>("All");
+  const [strategy, setStrategy] = useState<string>("All");
   const [symbol, setSymbol] = useState<string>("All");
   const [filter, setFilter] = useState<"All" | "Win" | "Loss">("All");
   const [option, setOption] = useState<"All" | "CALL" | "PUT">("All");
@@ -710,20 +714,19 @@ function Page({ params }: { params: Promise<{ userId: string }> }) {
       </div>
     );
 
-  const strategies: StrategyList[] = [
+  // Strategy filter options: the user's own defined strategies, plus any
+  // strategy already set on a trade (so every trade stays filterable even if
+  // its strategy was since renamed or removed). Sorted A→Z under "All".
+  const strategies = [
     "All",
-    "Moving Average 40",
-    "Normal Fall & Hard Fall",
-    "Bearish Channel Break",
-    "Normal Bullish Gap",
-    "Bearish Gap Uptrend",
-    "Hard Floor",
-    "The First Uptrend Gap",
-    "First Red Opening Candle",
-    "Gap Floor Break",
-    "Model of 4 Steps",
-    "Hanger in Daily",
-    "Other",
+    ...Array.from(
+      new Set(
+        [
+          ...(strategyDocs ?? []).map((s) => s.name),
+          ...(trades ?? []).map((t) => t.strategy),
+        ].filter((s): s is string => !!s),
+      ),
+    ).sort((a, b) => a.localeCompare(b)),
   ];
 
   const symbols = [
@@ -888,7 +891,6 @@ function Page({ params }: { params: Promise<{ userId: string }> }) {
 
       <div className="w-full flex justify-center md:justify-start mt-19 md:mt-8">
         <div className="w-full max-w-[1500px] flex flex-col items-stretch px-5 md:px-10 pb-5 md:pb-10">
-
           <Filters
             filter={filter}
             setFilter={setFilter}
@@ -1242,8 +1244,7 @@ function Page({ params }: { params: Promise<{ userId: string }> }) {
                       // grey out any row that would be an invalid
                       // merge partner rather than fail server-side.
                       const seedId = selectedIds.values().next().value as
-                        | string
-                        | undefined;
+                        string | undefined;
                       const seed =
                         seedId && seedId !== tradeId
                           ? (currentTrades.find((t) => t._id === seedId) ??
