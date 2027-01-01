@@ -30,7 +30,7 @@ import TimezoneDisplay from "@/helpers/TimezoneDisplay";
 import ProTag from "@/components/ProTag";
 import { isMarketOpenAt } from "@/lib/marketHolidays";
 import { useSidebar } from "./SidebarContext";
-import { useTradesSidebarSlot } from "./TradesSidebarSlot";
+import { useSidebarSlot } from "./SidebarSlot";
 import { hapticTap } from "@/lib/haptics";
 import QuillAIIcon from "./QuillAIIcon";
 import HomeIcon from "./HomeIcon";
@@ -200,25 +200,27 @@ export default function Navbar() {
   const [isNavPending, startTransition] = useTransition();
   const activePath = pendingPath ?? pathname;
   const { collapsed, toggle } = useSidebar();
-  const { setSlot } = useTradesSidebarSlot();
-  // Only the trades *list* (/trades/<userId>) gets the reduced sidebar - the
-  // single-trade detail page (/trades/<userId>/<tradeId>) has no filters, so
-  // it keeps the full nav. On that route the sidebar is forced expanded (it
-  // holds the filters), so `showCollapsed` is the real collapsed state for
-  // every part of the layout that would otherwise shrink.
-  const isTradesRoute = (() => {
+  const { setSlot } = useSidebarSlot();
+  // "Slot routes" collapse the sidebar to a lone Dashboard link and host the
+  // page's own secondary nav in the slot: the trades *list* (/trades/<userId>,
+  // not the single-trade detail page, which has no filters) and settings
+  // (/settings). On these the sidebar is forced expanded (it holds the page's
+  // controls), so `showCollapsed` is the real collapsed state for every part
+  // of the layout that would otherwise shrink.
+  const isSlotRoute = (() => {
     const seg = pathname.split("/").filter(Boolean);
+    if (seg[0] === "settings") return true;
     return seg[0] === "trades" && seg.length === 2;
   })();
-  const showCollapsed = collapsed && !isTradesRoute;
+  const showCollapsed = collapsed && !isSlotRoute;
   // Mirror the forced-expanded state onto <html> so ContentShell offsets the
   // page by the full rail width even if the saved preference is collapsed
   // (the offset is CSS-driven off this class; see globals.css).
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle("trades-sidebar", isTradesRoute);
-    return () => root.classList.remove("trades-sidebar");
-  }, [isTradesRoute]);
+    root.classList.toggle("sidebar-slot-route", isSlotRoute);
+    return () => root.classList.remove("sidebar-slot-route");
+  }, [isSlotRoute]);
   // Instant hover tooltip for collapsed-sidebar nav items. Positioned with
   // `position: fixed` (portalled to <body>) so it can sit to the RIGHT of the
   // sidebar without being clipped by the nav's scroll/overflow container.
@@ -1084,7 +1086,7 @@ export default function Navbar() {
                   />
                   <span>{marketOpen ? "Open" : "Closed"}</span>
                 </div>
-                {!isTradesRoute && (
+                {!isSlotRoute && (
                   <CollapseToggle collapsed={showCollapsed} onClick={toggle} />
                 )}
               </div>
@@ -1093,14 +1095,15 @@ export default function Navbar() {
 
           {/* NAV - a flat list of links, sections split by a plain divider.
               Dashboard sits at the top and is always shown; below it the nav
-              switches between the full layout and the reduced trades layout. */}
+              switches between the full layout and a reduced layout whose slot
+              hosts the page's own nav (trades filters, settings tabs). */}
           <nav className="chat-scroll relative flex flex-col items-stretch gap-0.5 text-[13.5px] font-medium mt-4 flex-1 min-h-0 overflow-y-auto pr-0.5">
             {/* Dashboard - rendered once, above the switchable region. */}
             {renderNavItem(DASHBOARD_ITEM)}
 
-            {isTradesRoute ? (
-              /* Trades list: a divider under Dashboard, then the slot the
-                 trades page portals its filters into. */
+            {isSlotRoute ? (
+              /* Slot route: a divider under Dashboard, then the slot the page
+                 portals its own navigation/controls into. */
               <>
                 <div
                   aria-hidden

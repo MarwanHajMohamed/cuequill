@@ -805,15 +805,15 @@ body {
   }
 }
 
-/* On the trades route the sidebar is pinned open (it holds the trades
-   filters), so the page must be offset by the full rail width even when the
-   user's saved preference is collapsed. Declared after the .nav-collapsed
-   rules so it wins at equal specificity. */
+/* On a "slot" route (trades list, settings) the sidebar is pinned open - it
+   hosts the page's own nav - so the page must be offset by the full rail width
+   even when the user's saved preference is collapsed. Declared after the
+   .nav-collapsed rules so it wins at equal specificity. */
 @media (min-width: 768px) {
-  :root.trades-sidebar .content-shell {
+  :root.sidebar-slot-route .content-shell {
     padding-left: 252px;
   }
-  :root.trades-sidebar .market-alerts-bar {
+  :root.sidebar-slot-route .market-alerts-bar {
     left: 244px;
   }
 }

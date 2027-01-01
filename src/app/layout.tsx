@@ -7,7 +7,7 @@ import Providers from "./providers";
 import NavbarWrapper from "./navbar/NavbarWrapper";
 import ContentShell from "./ContentShell";
 import { SidebarProvider } from "./navbar/SidebarContext";
-import { TradesSidebarSlotProvider } from "./navbar/TradesSidebarSlot";
+import { SidebarSlotProvider } from "./navbar/SidebarSlot";
 import { ToastProvider } from "@/hooks/useToast";
 import PWARegister from "./PWARegister";
 import NativeBridge from "./NativeBridge";
@@ -118,10 +118,10 @@ export default function RootLayout({
         <Providers>
           <ToastProvider>
             <SidebarProvider>
-              <TradesSidebarSlotProvider>
+              <SidebarSlotProvider>
                 <NavbarWrapper />
                 <ContentShell>{children}</ContentShell>
-              </TradesSidebarSlotProvider>
+              </SidebarSlotProvider>
             </SidebarProvider>
             <DocumentTitle />
             <PWARegister />

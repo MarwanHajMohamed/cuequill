@@ -2,7 +2,7 @@ import React from "react";
 import { createPortal } from "react-dom";
 import { DateRangeControl } from "./DateRangeControl";
 import { useScrollLock } from "@/hooks/useScrollLock";
-import { useTradesSidebarSlot } from "@/app/navbar/TradesSidebarSlot";
+import { useSidebarSlot } from "@/app/navbar/SidebarSlot";
 
 export default function Filters({
   filter,
@@ -63,7 +63,7 @@ export default function Filters({
   // On desktop the filters live inside the main nav sidebar (this slot,
   // provided by the Navbar on the trades route); on mobile, where there's no
   // sidebar, they open as the overlay below.
-  const { slot } = useTradesSidebarSlot();
+  const { slot } = useSidebarSlot();
 
   // The panel is a persistent push-sidebar on desktop but a modal overlay on
   // mobile (<768px). Only lock background scroll in the mobile modal case, so

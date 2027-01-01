@@ -1,15 +1,21 @@
 "use client";
 import { withAuth } from "@/lib/withAuth";
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import BrokersTab from "./BrokersTab";
 import Account from "./Account";
 import NotificationsTab from "./NotificationsTab";
 import PlanTab from "./PlanTab";
 import AppearanceTab from "./AppearanceTab";
 import PageTour from "@/components/PageTour";
+import { useSidebarSlot } from "@/app/navbar/SidebarSlot";
 
 function Page() {
   const [selectedSetting, setSelectedSetting] = useState<string>("Account");
+  // On desktop the settings tabs live inside the main nav sidebar (this slot,
+  // provided by the Navbar on the settings route); on mobile, where there's no
+  // sidebar, they stay as the horizontal scroller at the top of the page.
+  const { slot } = useSidebarSlot();
 
   // Land on the Plan tab when returning from a billing flow - a new
   // subscription Checkout (?checkout=success), the cycle-switch Checkout
@@ -62,9 +68,42 @@ function Page() {
     },
   ];
 
+  const renderTab = (tab: (typeof settingsTabs)[number]) => {
+    const active = selectedSetting === tab.title;
+    return (
+      <button
+        key={tab.title}
+        data-tour={tab.title === "Plan" ? "settings-plan" : undefined}
+        onClick={() => setSelectedSetting(tab.title)}
+        className={`flex items-center gap-3 px-3 py-2.5 rounded-[10px] whitespace-nowrap text-left transition cursor-pointer text-[13px] font-medium ${
+          active
+            ? "bg-teal-500/10 text-white border border-teal-500/25"
+            : "border border-transparent text-white/65 hover:bg-white/[0.04] hover:text-white"
+        }`}
+      >
+        <i
+          className={`${tab.icon} text-[12px] ${active ? "text-teal-300" : "text-white/45"}`}
+        />
+        <span>{tab.title}</span>
+      </button>
+    );
+  };
+
   return (
     <div className="w-full flex justify-center min-h-screen pb-24">
       <PageTour pageId="settings" />
+
+      {/* Desktop: the settings tabs live in the main nav sidebar slot. */}
+      {slot &&
+        createPortal(
+          <div className="flex flex-col gap-1">
+            <div className="px-1 pb-1 text-[13px] font-medium text-white">
+              Settings
+            </div>
+            {settingsTabs.map(renderTab)}
+          </div>,
+          slot,
+        )}
       {/* Aurora */}
       <div
         aria-hidden
@@ -82,44 +121,15 @@ function Page() {
           </h1>
         </header>
 
-        <div className="mt-6 flex flex-col md:flex-row gap-6 md:gap-8">
-          {/* Nav rail - sticky on desktop, a horizontal scroller on mobile */}
-          <nav className="md:w-56 md:shrink-0 flex md:flex-col gap-1 overflow-x-auto md:overflow-visible md:sticky md:top-12 md:self-start">
-            {settingsTabs.map((tab) => {
-              const active = selectedSetting === tab.title;
-              return (
-                <button
-                  key={tab.title}
-                  data-tour={
-                    tab.title === "Plan" ? "settings-plan" : undefined
-                  }
-                  onClick={() => setSelectedSetting(tab.title)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-[10px] whitespace-nowrap text-left transition cursor-pointer text-[13px] font-medium ${
-                    active
-                      ? "bg-teal-500/10 text-white border border-teal-500/25"
-                      : "border border-transparent text-white/65 hover:bg-white/[0.04] hover:text-white"
-                  }`}
-                >
-                  <i
-                    className={`${tab.icon} text-[12px] ${active ? "text-teal-300" : "text-white/45"}`}
-                  />
-                  <span>{tab.title}</span>
-                </button>
-              );
-            })}
+        <div className="mt-6 flex flex-col gap-6">
+          {/* Mobile-only tab scroller - desktop uses the main sidebar slot. */}
+          <nav className="md:hidden flex gap-1 overflow-x-auto">
+            {settingsTabs.map(renderTab)}
           </nav>
 
-          {/* Desktop divider between the tab rail and the content. Stretches
-              to the content column's height (not the viewport) so short tabs
-              don't overshoot the page and force an empty scroll. */}
-          <div
-            aria-hidden
-            className="hidden md:block w-px shrink-0 self-stretch bg-white/10"
-          />
-
           {/* Content - sits on the page (no card). On mobile a top border
-              divides it from the tab rail; on desktop the sticky divider does. */}
-          <div className="flex-1 min-w-0 min-h-[520px] border-t md:border-t-0 border-white/10">
+              divides it from the tab scroller. */}
+          <div className="flex-1 min-w-0 min-h-[520px] border-t md:border-t-0 border-white/10 md:pt-0 pt-6">
             {settingsTabs.map((tab) =>
               selectedSetting === tab.title ? (
                 <div key={tab.title}>{tab.content}</div>
